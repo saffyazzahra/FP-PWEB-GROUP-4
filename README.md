@@ -32,6 +32,6 @@ A web platform for reporting, browsing, and claiming lost or found items on camp
 `GET /api/items` — returns active items, requires an API key in the `X-API-Key` header.
 
 ## Divided Work
-- ___ — Auth, Roles & Security
+- Safiya Nadira Az-zahra — Auth, Roles & Security
 - ___ — Items & Claims Workflow
 - ___ — Geocoding, Map & Public API
