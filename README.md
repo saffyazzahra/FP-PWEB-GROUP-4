@@ -33,5 +33,5 @@ A web platform for reporting, browsing, and claiming lost or found items on camp
 
 ## Divided Work
 - Safiya Nadira Az-zahra — Auth, Roles & Security
-- ___ — Items & Claims Workflow
-- ___ — Geocoding, Map & Public API
+- Rozan Hakim Abyandhono — Items & Claims Workflow
+- Keshav Bhardwaj — Geocoding, Map & Public API
