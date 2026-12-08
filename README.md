@@ -4,7 +4,7 @@ A peer-to-peer web platform for reporting, browsing, and claiming lost or found 
 
 ## Features
 
-**User (all registered users — no separate "student" tier)**
+**User (all registered user)**
 - Register/login
 - Post a lost or found item (description, category, photo, map location)
 - Browse/filter items by category, date range, and location radius; view items on an interactive map
@@ -17,7 +17,7 @@ A peer-to-peer web platform for reporting, browsing, and claiming lost or found 
 - Manage categories
 - Manage users (suspend/ban accounts)
 - Handle reports: review reported listings/users and take action (remove listing, ban account)
-- Steps in only on disputes/abuse — not routine claim approval, which is handled directly between users
+- Steps in only on disputes/abuse, not routine claim approval, which is handled directly between users
 
 ## Tech Stack
 - Backend: Go
