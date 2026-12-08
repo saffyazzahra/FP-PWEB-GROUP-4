@@ -20,7 +20,7 @@ A peer-to-peer web platform for reporting, browsing, and claiming lost or found 
 - Steps in only on disputes/abuse, not routine claim approval, which is handled directly between users
 
 ## Tech Stack
-- Backend: Go
+- Backend: PHP
 - Database: MySQL — relational schema: `users`, `items`, `categories`, `claims`, `messages`, `reports`
 - External API: [TBC] for geocoding
 
