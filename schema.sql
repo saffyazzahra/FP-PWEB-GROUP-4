@@ -10,7 +10,7 @@ USE lost_and_found;
 -- --------------------------------
 -- users — every registered person
 -- --------------------------------
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     username      VARCHAR(50)  NOT NULL UNIQUE,
     email         VARCHAR(100) NOT NULL UNIQUE,
@@ -23,7 +23,7 @@ CREATE TABLE users (
 -- ------------------------------------------------------------
 -- categories — admin-managed list (e.g. Electronics, Documents, Bags)
 -- ------------------------------------------------------------
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS categories (
     id   INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE
 );
@@ -31,7 +31,7 @@ CREATE TABLE categories (
 -- ------------------------------------------------------------
 -- items — a posted lost or found item
 -- ------------------------------------------------------------
-CREATE TABLE items (
+CREATE TABLE IF NOT EXISTS items (
     id              INT AUTO_INCREMENT PRIMARY KEY,
     posted_by       INT NOT NULL,
     category_id     INT NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE items (
 -- claims — a user claiming ownership of someone else's item
 -- Approved/rejected by the item's poster, not by an admin
 -- ------------------------------------------------------------
-CREATE TABLE claims (
+CREATE TABLE IF NOT EXISTS claims (
     id                    INT AUTO_INCREMENT PRIMARY KEY,
     item_id               INT NOT NULL,
     claimed_by            INT NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE claims (
 -- ------------------------------------------------------------
 -- messages — in-app chat between poster and claimant, scoped to one claim
 -- ------------------------------------------------------------
-CREATE TABLE messages (
+CREATE TABLE IF NOT EXISTS messages (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     claim_id      INT NOT NULL,
     sender_id     INT NOT NULL,
@@ -97,7 +97,7 @@ CREATE TABLE messages (
 -- reports — abuse/dispute reports for admin review
 -- Must report at least an item or a user (or both)
 -- ------------------------------------------------------------
-CREATE TABLE reports (
+CREATE TABLE IF NOT EXISTS reports (
     id                INT AUTO_INCREMENT PRIMARY KEY,
     reporter_id       INT NOT NULL,
     reported_item_id  INT NULL,
@@ -121,7 +121,7 @@ CREATE TABLE reports (
 -- api_keys — for the public /api/items endpoint (Person C)
 -- Store a HASH of the key, never the raw key itself
 -- ------------------------------------------------------------
-CREATE TABLE api_keys (
+CREATE TABLE IF NOT EXISTS api_keys (
     id          INT AUTO_INCREMENT PRIMARY KEY,
     key_hash    VARCHAR(255) NOT NULL UNIQUE,
     owner_label VARCHAR(100) NOT NULL,  -- e.g. "C's test client", "mobile app"
@@ -132,7 +132,7 @@ CREATE TABLE api_keys (
 -- ------------------------------------------------------------
 -- Starter categories — adjust/add as needed, don't need to agree in advance
 -- ------------------------------------------------------------
-INSERT INTO categories (name) VALUES
+INSERT IGNORE INTO categories (name) VALUES
     ('Electronics'),
     ('Documents & Cards'),
     ('Bags & Wallets'),
