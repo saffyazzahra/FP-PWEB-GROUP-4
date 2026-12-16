@@ -41,3 +41,30 @@ Supports filtering: `?category=`, `?date_from=`, `?date_to=`, `?lat=&lng=&radius
 - Safiya Nadira Az-zahra — Auth, Roles & Security
 - Rozan Hakim Abyandhono — Items & Claims Workflow
 - Keshav Bhardwaj — Geocoding, Map & Public API
+
+
+## Public API
+
+### Endpoint
+GET `/api/items.php`
+
+### Authentication
+Requests require an `X-API-Key` header.
+
+### Supported filters
+- `category`: Category ID
+- `date_from`: Start date (YYYY-MM-DD)
+- `date_to`: End date (YYYY-MM-DD)
+- `lat`: Latitude
+- `lng`: Longitude
+- `radius`: Search radius in kilometres (maximum 100)
+
+### Security
+- SHA-256 hashed API keys
+- Revoked key validation
+- 60 requests per minute per API key
+- Prepared SQL statements
+- Input validation
+
+### Example
+`GET /api/items.php?lat=-7.2817&lng=112.7947&radius=10`
