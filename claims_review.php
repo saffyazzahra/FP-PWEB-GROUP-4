@@ -13,6 +13,7 @@ $q = function (string $sql, string $types = '', array $p = []) use ($conn) {
 
 $flash = ''; $flashOk = false;
 
+// handle claim approval or rejection inside a transaction
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $claimId = (int)($_POST['claim_id'] ?? 0);
@@ -25,20 +26,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $conn->begin_transaction();
 
-            // Lock the row so two reviews cannot decide the same claim at once.
+            // lock the claim row to prevent concurrent review race conditions
             $c = $q("SELECT c.id, c.item_id, c.claimed_by, c.status, i.posted_by, i.status AS item_status
                      FROM claims c JOIN items i ON c.item_id = i.id
                      WHERE c.id = ? FOR UPDATE", "i", [$claimId])->get_result()->fetch_assoc();
 
+            // prevent unauthorized review, self-approval, or reviewing already closed claims
             if (!$c || (!is_admin() && (int)$c['posted_by'] !== $me)) {
-                $flash = "Claim not found.";                  // missing OR not yours: same answer (IDOR)
+                $flash = "Claim not found.";
             } elseif ((int)$c['claimed_by'] === $me) {
-                $flash = "You cannot review your own claim."; // self-approval blocked
+                $flash = "You cannot review your own claim.";
             } elseif ($c['status'] !== CLAIM_STATUS_PENDING) {
                 $flash = "This claim was already reviewed.";
             } elseif ($action === 'approve' && $c['item_status'] !== ITEM_STATUS_OPEN) {
                 $flash = "The item is no longer open.";
             } else {
+                // update selected claim and reject competing pending claims if approved
                 $new = $action === 'approve' ? CLAIM_STATUS_APPROVED : CLAIM_STATUS_REJECTED;
                 $q("UPDATE claims SET status = ?, reviewed_at = NOW() WHERE id = ? AND status = 'pending'",
                    "si", [$new, $claimId]);
@@ -61,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Admin sees all pending claims; everyone else only claims on items they posted.
+// show all pending claims to admins or only claims on the user's own items
 $sql = "SELECT c.id, c.evidence_description, c.evidence_photo, c.claimed_by,
                i.title, i.type, u.username AS claimant, o.username AS owner
         FROM claims c
@@ -79,10 +82,7 @@ $list = is_admin()
 <title>Review Claims</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head><body class="bg-light">
-<nav class="navbar navbar-dark bg-dark"><div class="container">
-    <a class="navbar-brand" href="items.php">Lost &amp; Found</a>
-    <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
-</div></nav>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container mt-4">
 <h3>Pending claims</h3>
 <a href="items.php" class="btn btn-secondary btn-sm mb-3">Back to items</a>

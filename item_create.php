@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/upload_helper.php';
+require_once __DIR__ . '/location_picker.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+// require login and set up HTML escaping and prepared query helpers
 require_login();
 $me = (int)$_SESSION['user_id'];
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -12,11 +14,13 @@ $q = function (string $sql, string $types = '', array $p = []) use ($conn) {
     return $st;
 };
 
+// load categories and initialize default form field values
 $categories = $q("SELECT id, name FROM categories ORDER BY name")->get_result()->fetch_all(MYSQLI_ASSOC);
 $errors = [];
 $v = ['type' => 'lost', 'title' => '', 'description' => '', 'category_id' => 0,
       'event_date' => '', 'location_label' => '', 'location_lat' => '', 'location_lng' => ''];
 
+// validate submitted item fields, coordinates, and optional photo
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     foreach ($v as $k => $_) $v[$k] = trim((string)($_POST[$k] ?? ''));
@@ -36,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$dt || $dt->format('Y-m-d') !== $date) $errors[] = "Date must be YYYY-MM-DD.";
     }
 
+    // validate map coordinates or resolve them from the location text
     $lat = $lng = null;
     if ($v['location_lat'] !== '' || $v['location_lng'] !== '') {
         if (!is_numeric($v['location_lat']) || !is_numeric($v['location_lng'])
@@ -43,9 +48,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             || $v['location_lng'] < -180 || $v['location_lng'] > 180) {
             $errors[] = "Invalid map coordinates.";
         } else { $lat = (float)$v['location_lat']; $lng = (float)$v['location_lng']; }
+    } elseif ($v['location_label'] !== '') {
+        $geo = geocode_location_fallback($v['location_label']);
+        if ($geo !== null) {
+            $lat = $geo['lat'];
+            $lng = $geo['lng'];
+        }
     }
 
-    // Optional photo (A's handle_upload treats "no file" as an error, so skip it ourselves).
+    // validate and save optional photo upload when a file is provided
     $photo = null;
     if (isset($_FILES['photo']) && $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE) {
         $upErr = '';
@@ -53,12 +64,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($photo === false) { $photo = null; $errors[] = $upErr; }
     }
 
+    // insert new open item using session user ID as the poster
     if (!$errors) {
         $q("INSERT INTO items (posted_by, category_id, type, title, description, location_label,
                                location_lat, location_lng, event_date, photo_path, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')",
            "iissssddss",
-           [$me,                                   // ALWAYS from the session, never from the form
+           [$me,
             $v['category_id'], $v['type'], $v['title'],
             $v['description'] === '' ? null : $v['description'],
             $v['location_label'] === '' ? null : $v['location_label'],
@@ -73,11 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Post Item</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<?php render_location_picker_head(); ?>
 </head><body class="bg-light">
-<nav class="navbar navbar-dark bg-dark"><div class="container">
-    <a class="navbar-brand" href="items.php">Lost &amp; Found</a>
-    <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
-</div></nav>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container mt-4">
 <div class="card shadow-sm"><div class="card-header bg-success text-white"><h5 class="mb-0">Post a lost / found item</h5></div>
 <div class="card-body">
@@ -103,12 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="mb-3"><label class="form-label">Date lost / found</label>
             <input type="date" name="event_date" class="form-control" value="<?= $e($v['event_date']) ?>"></div>
 
-        <!-- Location: Person C attaches Nominatim search + Leaflet picker to these ids. -->
-        <div class="mb-3"><label class="form-label">Location</label>
-            <input type="text" id="location_label" name="location_label" class="form-control" maxlength="255" value="<?= $e($v['location_label']) ?>">
-            <input type="hidden" id="location_lat" name="location_lat" value="<?= $e($v['location_lat']) ?>">
-            <input type="hidden" id="location_lng" name="location_lng" value="<?= $e($v['location_lng']) ?>">
-            <div id="location-picker"></div></div>
+        <?php render_location_picker_field($v['location_label'], $v['location_lat'], $v['location_lng']); ?>
 
         <div class="mb-3"><label class="form-label">Photo (optional, JPG/PNG/WebP, max 2MB)</label>
             <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp"></div>
@@ -116,4 +121,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a href="items.php" class="btn btn-secondary">Cancel</a>
     </form>
 </div></div>
-</div></body></html>
+</div>
+<?php render_location_picker_scripts(); ?>
+</body></html>

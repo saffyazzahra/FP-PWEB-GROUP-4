@@ -1,11 +1,11 @@
 
 <?php
-// Public Lost & Found API
+// set JSON response header and load database connection
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../config.php';
 
-// 1. Check API key
+// require API key in the X-API-Key request header
 $apiKey = $_SERVER['HTTP_X_API_KEY'] ?? '';
 
 if ($apiKey === '') {
@@ -17,7 +17,7 @@ if ($apiKey === '') {
     exit;
 }
 
-// 2. Validate API key against stored hashes
+// validate submitted API key against active SHA-256 key hashes
 $stmt = $conn->prepare(
     "SELECT id, key_hash FROM api_keys WHERE revoked = 0"
 );
@@ -35,7 +35,7 @@ $result = $stmt->get_result();
 $validKey = false;
 
 while ($row = $result->fetch_assoc()) {
-    // API keys are stored as SHA-256 hashes.
+    // compare SHA-256 hash of incoming key using timing-safe comparison
     if (hash_equals(
         hash('sha256', $apiKey),
         $row['key_hash']
@@ -46,7 +46,7 @@ while ($row = $result->fetch_assoc()) {
 }
 
 $stmt->close();
-// Rate limiting: maximum 60 requests per minute
+// enforce per-key rate limit of 60 requests per minute
 $rateStmt = $conn->prepare(
     "SELECT id FROM api_keys
      WHERE key_hash = ? AND revoked = 0
@@ -103,7 +103,7 @@ if (!$validKey) {
     exit;
 }
 
-// 3. Read optional filters
+// read optional category, date range, and radius query parameters
 $category = $_GET['category'] ?? '';
 $dateFrom = $_GET['date_from'] ?? '';
 $dateTo = $_GET['date_to'] ?? '';
@@ -111,7 +111,7 @@ $lat = $_GET['lat'] ?? '';
 $lng = $_GET['lng'] ?? '';
 $radius = $_GET['radius'] ?? '';
 
-// 4. Build safe prepared query
+// build prepared query returning active open items
 $sql = "SELECT
             i.id,
             i.type,
@@ -180,7 +180,7 @@ if ($dateTo !== '') {
     $params[] = $dateTo;
     $types .= 's';
 }
-// Location radius filter
+// apply haversine distance filter when coordinates and radius are provided
 if ($lat !== '' && $lng !== '' && $radius !== '') {
 
     if (!is_numeric($lat) || !is_numeric($lng) ||

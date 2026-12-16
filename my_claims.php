@@ -5,7 +5,7 @@ require_login();
 $me = (int)$_SESSION['user_id'];
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
-// Only the caller's own claims: claimed_by comes from the session.
+// fetch only claims submitted by the logged-in user
 $st = $conn->prepare("SELECT c.id, c.status, c.evidence_description, c.created_at, i.title
                       FROM claims c JOIN items i ON c.item_id = i.id
                       WHERE c.claimed_by = ? ORDER BY c.id DESC");
@@ -19,10 +19,7 @@ $claims = $st->get_result()->fetch_all(MYSQLI_ASSOC);
 <title>My Claims</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head><body class="bg-light">
-<nav class="navbar navbar-dark bg-dark"><div class="container">
-    <a class="navbar-brand" href="items.php">Lost &amp; Found</a>
-    <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
-</div></nav>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container mt-4">
 <h3>My claims</h3>
 <a href="items.php" class="btn btn-secondary btn-sm mb-3">Back to items</a>

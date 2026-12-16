@@ -1,10 +1,9 @@
 <?php
-// health.php — quick check that the server runs AND the DB connection works.
-// Everyone should get {"status":"ok"} here before building anything else.
-// Safe to delete before final submission.
+// simple healthcheck endpoint to verify PHP and MySQL connectivity
 include 'config.php';
 header('Content-Type: application/json');
 
+// return ok when database connection succeeds or 500 on failure
 if ($conn) {
     echo json_encode(['status' => 'ok']);
 } else {

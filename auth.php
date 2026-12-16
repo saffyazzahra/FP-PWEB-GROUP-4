@@ -1,12 +1,12 @@
 <?php
-// auth.php — include at the top of pages that need session, auth, role, or CSRF helpers.
-
+// start session and load database connection and constants
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/constants.php';
 
+// clear session data and expire the session cookie
 function clear_auth_session(): void {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
@@ -24,10 +24,12 @@ function clear_auth_session(): void {
     session_destroy();
 }
 
+// check whether a logged-in active user exists in the current session
 function is_logged_in(): bool {
     return isset($_SESSION['user_id']) && ($_SESSION['status'] ?? USER_STATUS_ACTIVE) === USER_STATUS_ACTIVE;
 }
 
+// enforce login and refresh role/status from the database on each protected request
 function require_login(): void {
     global $conn;
 
@@ -57,10 +59,12 @@ function require_login(): void {
     }
 }
 
+// check if the current logged-in user has admin privileges
 function is_admin(): bool {
     return is_logged_in() && isset($_SESSION['role']) && $_SESSION['role'] === ROLE_ADMIN;
 }
 
+// block non-admin users from accessing admin-only pages
 function require_admin(): void {
     require_login();
     if (!is_admin()) {
@@ -69,6 +73,7 @@ function require_admin(): void {
     }
 }
 
+// create or reuse the per-session CSRF token
 function generate_csrf_token(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -76,11 +81,13 @@ function generate_csrf_token(): string {
     return $_SESSION['csrf_token'];
 }
 
+// render hidden CSRF input field for HTML forms
 function csrf_field(): string {
     $token = generate_csrf_token();
     return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '">';
 }
 
+// verify posted CSRF token against the session token
 function verify_csrf(): void {
     $token = $_POST['csrf_token'] ?? '';
     $expected = $_SESSION['csrf_token'] ?? '';
