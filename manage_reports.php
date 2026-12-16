@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth.php';
+// require admin privileges to review and moderate abuse reports
 require_admin();
 
 $allowedStatuses = ['pending', 'reviewed', 'dismissed', 'action_taken'];
@@ -8,6 +9,7 @@ $allowedModActions = ['none', 'remove_item', 'suspend_user', 'ban_user'];
 $success = '';
 $error = '';
 
+// update report status and execute optional moderation action inside a transaction
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
@@ -30,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             mysqli_begin_transaction($conn);
             try {
-                // Apply optional moderation action if selected
+                // execute selected moderation action on the reported item or user
                 if ($modAction === 'remove_item') {
                     if (empty($report['reported_item_id'])) {
                         throw new RuntimeException('No item is attached to this report.');
@@ -55,11 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     mysqli_stmt_close($userStmt);
                 }
 
-                // Automatically mark status as action_taken if a moderation action was executed while status was left pending
+                // promote pending status to action_taken when a moderation penalty was applied
                 if ($modAction !== 'none' && $newStatus === 'pending') {
                     $newStatus = 'action_taken';
                 }
 
+                // record review status, reviewer ID, and timestamp
                 $updStmt = mysqli_prepare(
                     $conn,
                     'UPDATE reports SET status = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?'
@@ -78,6 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// fetch filtered reports with reporter, target item/user, and reviewer details
 $filterStatus = $_GET['status'] ?? 'all';
 $sql = "
     SELECT
@@ -122,8 +126,8 @@ mysqli_stmt_close($listStmt);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Reports — Campus Lost &amp; Found</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 24px; color: #1f2937; }
-        .container { max-width: 1120px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 0 0 24px 0; color: #1f2937; }
+        .container { max-width: 1120px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
         .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
         .nav a { margin-left: 14px; text-decoration: none; color: #2563eb; font-weight: 500; }
         .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -148,16 +152,10 @@ mysqli_stmt_close($listStmt);
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container">
     <div class="topbar">
         <h2 style="margin:0;">Manage Reports</h2>
-        <div class="nav">
-            <a href="items.php">Items</a>
-            <a href="manage_users.php">Manage Users</a>
-            <a href="manage_categories.php">Manage Categories</a>
-            <a href="profile.php">Profile</a>
-            <a href="logout.php">Log Out</a>
-        </div>
     </div>
 
     <?php if ($success !== ''): ?>

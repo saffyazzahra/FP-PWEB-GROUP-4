@@ -1,16 +1,19 @@
 <?php
 require_once __DIR__ . '/auth.php';
+// require authenticated admin access to manage item categories
 require_login();
 require_admin();
 
 $success = '';
 $error = '';
 
+// handle category add, rename, and delete actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
     $action = $_POST['action'] ?? '';
 
+    // create a new category if the name is unique
     if ($action === 'add') {
         $name = trim($_POST['name'] ?? '');
         if ($name === '' || strlen($name) > 50) {
@@ -35,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mysqli_stmt_close($ins);
             }
         }
+    // rename an existing category if the new name is not already used
     } elseif ($action === 'rename') {
         $catId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
         $name = trim($_POST['name'] ?? '');
@@ -63,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mysqli_stmt_close($upd);
             }
         }
+    // delete a category only when no items reference it
     } elseif ($action === 'delete') {
         $catId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
@@ -93,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// fetch all categories with their current item counts
 $categories = [];
 $res = mysqli_query(
     $conn,
@@ -116,8 +122,8 @@ if ($res) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Categories — Admin</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 2rem; color: #1f2937; }
-        .container { max-width: 780px; margin: 0 auto; background: #fff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0 0 2rem 0; color: #1f2937; }
+        .container { max-width: 780px; margin: 2rem auto; background: #fff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
         h1 { margin: 0; font-size: 1.4rem; }
         .nav-links a { margin-left: 1rem; color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 600; }
@@ -138,14 +144,10 @@ if ($res) {
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container">
     <div class="top-bar">
         <h1>Manage Categories</h1>
-        <div class="nav-links">
-            <a href="items.php">Items</a>
-            <a href="manage_users.php">Manage Users</a>
-            <a href="logout.php">Log Out</a>
-        </div>
     </div>
 
     <?php if ($success !== ''): ?>

@@ -1,6 +1,5 @@
 <?php
-// config.php — database connection. Include this on every page that needs $conn.
-
+// load environment variables from .env without overriding existing system vars
 function loadEnv($path) {
     if (!file_exists($path)) return;
     $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -16,6 +15,7 @@ function loadEnv($path) {
     }
 }
 
+// load local env config and open the shared mysqli connection
 loadEnv(__DIR__ . '/.env');
 
 $host = getenv('DB_HOST') ?: 'localhost';

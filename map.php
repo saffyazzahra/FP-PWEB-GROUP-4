@@ -1,8 +1,8 @@
 
 <?php
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
-// Fetch all open items that have valid coordinates
+// fetch open items with valid coordinates for the campus map
 $sql = "SELECT
             id,
             title,
@@ -42,7 +42,7 @@ mysqli_close($conn);
 
     <title>ITS Campus Lost & Found Map</title>
 
-    <!-- Leaflet CSS -->
+    <!-- Leaflet stylesheet for interactive campus map -->
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -58,22 +58,6 @@ mysqli_close($conn);
             font-family: Arial, sans-serif;
             background: #f3f6fb;
             color: #172033;
-        }
-
-        header {
-            background: #102b50;
-            color: white;
-            padding: 22px 7%;
-        }
-
-        header h1 {
-            margin: 0 0 8px;
-            font-size: 25px;
-        }
-
-        header p {
-            margin: 0;
-            color: #d6e3f5;
         }
 
         .container {
@@ -149,20 +133,12 @@ mysqli_close($conn);
             #map {
                 height: 450px;
             }
-
-            header h1 {
-                font-size: 21px;
-            }
         }
     </style>
 </head>
 
 <body>
-
-<header>
-    <h1>Campus Lost & Found</h1>
-    <p>ITS University – Department of Informatics</p>
-</header>
+<?php require __DIR__ . '/navbar.php'; ?>
 
 <main class="container">
 
@@ -201,15 +177,15 @@ mysqli_close($conn);
     Campus Lost & Found Portal | ITS Surabaya
 </div>
 
-<!-- Leaflet JavaScript -->
+<!-- Leaflet script and map marker rendering -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 
-// ITS Informatics approximate campus coordinates
+// default center coordinates for ITS Department of Informatics
 const ITS_LOCATION = [-7.2817, 112.7947];
 
-// Items fetched from PHP and MySQL
+// pass fetched open items from PHP into client-side JavaScript
 const items = <?php
 echo json_encode(
     $items,
@@ -220,16 +196,15 @@ echo json_encode(
 );
 ?>;
 
-// Initialize map
+// initialize map centered on ITS campus and load OpenStreetMap tiles
 const map = L.map('map').setView(ITS_LOCATION, 16);
 
-// OpenStreetMap tiles
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
 }).addTo(map);
 
-// ITS Informatics marker
+// place reference marker at ITS Department of Informatics
 const itsMarker = L.marker(ITS_LOCATION).addTo(map);
 
 itsMarker.bindPopup(`
@@ -238,13 +213,13 @@ itsMarker.bindPopup(`
     Sukolilo, Surabaya, Indonesia
 `);
 
-// Move back to ITS
+// recenter map view on ITS Informatics marker
 function goToITS() {
     map.setView(ITS_LOCATION, 16);
     itsMarker.openPopup();
 }
 
-// Safely display text in popup
+// escape item fields before inserting them into marker popup HTML
 function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;',
@@ -255,7 +230,7 @@ function escapeHTML(value) {
     })[char]);
 }
 
-// Display item markers
+// plot lost and found item markers on the map
 items.forEach(item => {
 
     const lat = Number(item.location_lat);

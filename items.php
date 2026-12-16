@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+// require login and set up HTML escaping and prepared query helpers
 require_login();
 $me = (int)$_SESSION['user_id'];
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -11,12 +12,14 @@ $q = function (string $sql, string $types = '', array $p = []) use ($conn) {
     return $st;
 };
 
+// read filter parameters and exclude removed items from the listing
 $type   = $_GET['type'] ?? '';
 $cat    = (int)($_GET['category'] ?? 0);
 $search = trim($_GET['q'] ?? '');
 $status = in_array($_GET['status'] ?? '', [ITEM_STATUS_CLAIMED, ITEM_STATUS_RESOLVED], true)
-          ? $_GET['status'] : ITEM_STATUS_OPEN;      // 'removed' is never listed
+          ? $_GET['status'] : ITEM_STATUS_OPEN;
 
+// build dynamic item query based on active filters
 $sql = "SELECT i.id, i.type, i.title, i.status, i.location_label, i.photo_path, i.event_date,
                i.posted_by, c.name AS category, u.username
         FROM items i
@@ -29,6 +32,7 @@ if ($cat > 0)      { $sql .= " AND i.category_id = ?"; $types .= "i"; $params[] 
 if ($search !== '') { $sql .= " AND (i.title LIKE ? OR i.description LIKE ?)"; $types .= "ss"; $like = '%' . $search . '%'; $params[] = $like; $params[] = $like; }
 $sql .= " ORDER BY i.id DESC";
 
+// fetch matching items and category options for the filter bar
 $items = $q($sql, $types, $params)->get_result()->fetch_all(MYSQLI_ASSOC);
 $categories = $q("SELECT id, name FROM categories ORDER BY name")->get_result()->fetch_all(MYSQLI_ASSOC);
 ?>
@@ -38,13 +42,7 @@ $categories = $q("SELECT id, name FROM categories ORDER BY name")->get_result()-
 <title>Lost &amp; Found Items</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head><body class="bg-light">
-<nav class="navbar navbar-dark bg-dark"><div class="container">
-    <a class="navbar-brand" href="items.php">Lost &amp; Found</a>
-    <div class="d-flex gap-2">
-        <a href="my_claims.php" class="btn btn-outline-light btn-sm">My claims</a>
-        <a href="logout.php" class="btn btn-danger btn-sm">Logout</a>
-    </div>
-</div></nav>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container mt-4">
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -97,7 +95,7 @@ $categories = $q("SELECT id, name FROM categories ORDER BY name")->get_result()-
                 <p class="small text-muted">Posted by <?= $e($it['username']) ?></p>
             </div>
             <div class="card-footer bg-white d-flex flex-wrap gap-2">
-                <?php if ($mine || is_admin()): ?>
+                <?php if ($mine): ?>
                     <a href="item_edit.php?id=<?= (int)$it['id'] ?>" class="btn btn-warning btn-sm">Edit</a>
                     <form method="POST" action="item_delete.php" onsubmit="return confirm('Delete this item?')">
                         <?= csrf_field() ?>

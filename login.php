@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth.php';
 
+// redirect users who are already signed in
 if (is_logged_in()) {
     header('Location: items.php');
     exit;
@@ -9,6 +10,7 @@ if (is_logged_in()) {
 $error = '';
 $identifier = '';
 
+// verify credentials and account status on login form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
@@ -18,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($identifier === '' || $password === '') {
         $error = 'Please enter your username/email and password.';
     } else {
+        // look up account by either username or email
         $stmt = mysqli_prepare(
             $conn,
             'SELECT id, username, email, password_hash, role, status FROM users WHERE username = ? OR email = ? LIMIT 1'
@@ -34,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($user['status'] === USER_STATUS_SUSPENDED) {
             $error = 'This account is currently suspended. Please contact an administrator.';
         } else {
+            // regenerate session ID after login to prevent session fixation
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['username'] = $user['username'];
@@ -54,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — Campus Lost &amp; Found</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 2rem; color: #1f2937; }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0 0 2rem 0; color: #1f2937; }
         .card { max-width: 400px; margin: 2rem auto; background: #fff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         h1 { margin-top: 0; font-size: 1.4rem; }
         .field { margin-bottom: 1rem; }
@@ -68,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="card">
     <h1>Sign In</h1>
 

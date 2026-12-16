@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth.php';
 
+// destroy session and expire session cookie only on verified POST logout
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 

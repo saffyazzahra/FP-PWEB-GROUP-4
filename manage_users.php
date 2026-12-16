@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth.php';
+// require authenticated admin access before managing user statuses
 require_login();
 require_admin();
 
@@ -12,6 +13,7 @@ $allowedStatuses = [
 $success = '';
 $error = '';
 
+// update target user's status while preventing admins from suspending/banning themselves
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
@@ -37,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// load all registered users for the admin table
 $users = [];
 $query = mysqli_query($conn, 'SELECT id, username, email, role, status, created_at FROM users ORDER BY id ASC');
 if ($query) {
@@ -53,8 +56,8 @@ if ($query) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Users — Admin</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 2rem; color: #1f2937; }
-        .container { max-width: 980px; margin: 0 auto; background: #fff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0 0 2rem 0; color: #1f2937; }
+        .container { max-width: 980px; margin: 2rem auto; background: #fff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
         h1 { margin: 0; font-size: 1.4rem; }
         .nav-links a { margin-left: 1rem; color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 600; }
@@ -70,14 +73,10 @@ if ($query) {
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container">
     <div class="top-bar">
         <h1>Manage Users</h1>
-        <div class="nav-links">
-            <a href="items.php">Items</a>
-            <a href="manage_categories.php">Manage Categories</a>
-            <a href="logout.php">Log Out</a>
-        </div>
     </div>
 
     <?php if ($success !== ''): ?>

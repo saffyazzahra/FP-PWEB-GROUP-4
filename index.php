@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth.php';
 
+// send authenticated users straight to the items listing page
 if (is_logged_in()) {
     header('Location: items.php');
     exit;

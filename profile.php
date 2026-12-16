@@ -6,10 +6,12 @@ $userId = (int) $_SESSION['user_id'];
 $success = '';
 $error = '';
 
+// handle profile detail updates and password changes on POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = $_POST['action'] ?? '';
 
+    // update username and email after checking for duplicates
     if ($action === 'update_profile') {
         $username = trim($_POST['username'] ?? '');
         $email = trim($_POST['email'] ?? '');
@@ -42,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mysqli_stmt_close($updStmt);
             }
         }
+    // verify current password and save new hashed password
     } elseif ($action === 'change_password') {
         $currentPassword = $_POST['current_password'] ?? '';
         $newPassword = $_POST['new_password'] ?? '';
@@ -77,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// load current user profile metadata
 $userStmt = mysqli_prepare($conn, 'SELECT id, username, email, role, status, created_at FROM users WHERE id = ? LIMIT 1');
 mysqli_stmt_bind_param($userStmt, 'i', $userId);
 mysqli_stmt_execute($userStmt);
@@ -89,7 +93,7 @@ if (!$user) {
     exit;
 }
 
-// Fetch user's posted items summary
+// fetch recent items posted by this user
 $itemsStmt = mysqli_prepare(
     $conn,
     'SELECT id, type, title, status, created_at FROM items WHERE posted_by = ? ORDER BY created_at DESC LIMIT 10'
@@ -106,8 +110,8 @@ mysqli_stmt_close($itemsStmt);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile — Campus Lost &amp; Found</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 24px; color: #1f2937; }
-        .container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 0 0 24px 0; color: #1f2937; }
+        .container { max-width: 780px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
         .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
         .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .nav a { margin-left: 14px; text-decoration: none; color: #2563eb; font-weight: 500; }
@@ -126,19 +130,11 @@ mysqli_stmt_close($itemsStmt);
     </style>
 </head>
 <body>
+<?php require __DIR__ . '/navbar.php'; ?>
 <div class="container">
     <div class="card">
         <div class="topbar">
             <h2 style="margin:0;">My Profile</h2>
-            <div class="nav">
-                <a href="items.php">Items</a>
-                <?php if (is_admin()): ?>
-                    <a href="manage_users.php">Users</a>
-                    <a href="manage_categories.php">Categories</a>
-                    <a href="manage_reports.php">Reports</a>
-                <?php endif; ?>
-                <a href="logout.php">Log Out</a>
-            </div>
         </div>
         <div class="meta">
             <span><strong>Role:</strong> <?= htmlspecialchars($user['role']) ?></span>
